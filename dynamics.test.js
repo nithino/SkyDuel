@@ -36,3 +36,19 @@ assert.equal(extended.gear,1)
 assert.ok(extended.v<run({},165).v)
 assert.equal(run({gear:1,gearDown:false},165).gear,0)
 assert.ok(Math.abs(run({gearDown:true},80).gear-.5)<1e-6)
+
+// Measure the actual wing and canopy axes, not just bank relative to the
+// flight-path frame. A level inverted jet also has horizontal wings.
+import {Vector3,Quaternion} from 'three'
+for(const direction of [-1,1]){
+ for(const mode of ['mouse','manual','level']){
+  const p=run({v:220,power:.65,throttle:.65,x:mode==='manual'?0:direction,manual:mode==='manual'?direction:0},mode==='manual'?51:150)
+  const up=()=>new Vector3(0,1,0).applyQuaternion(new Quaternion().fromArray(p.attitude))
+  assert.ok(up().y<.4)
+  p.manual=0;p.level=mode==='level'
+  if(!p.level)p.x=0
+  for(let i=0;i<150;i++)step(p,.02)
+  const right=new Vector3(1,0,0).applyQuaternion(new Quaternion().fromArray(p.attitude))
+  assert.ok(up().y>.95&&Math.abs(right.y)<.01,mode+' failed recovery '+direction)
+ }
+}

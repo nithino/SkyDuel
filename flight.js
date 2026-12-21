@@ -98,7 +98,7 @@ onmousemove=e=>{
 }
 onkeydown=e=>{
  keys.add(e.code)
- if(inspect()){fire=false;x=y=0}
+ if(inspect()||e.code==='Space'){fire=false;x=y=0}
  const start={KeyR:'runway',KeyP:'approach',KeyF:'duel'}[e.code]
  if(start&&!e.repeat&&me?.onGround&&me.v<1&&!closed){
   x=y=0;ws.send(JSON.stringify(start))
@@ -119,6 +119,7 @@ onmousedown=e=>{
  fire=e.button===0
 }
 onmouseup=()=>fire=false
+document.documentElement.onmouseleave=()=>{fire=false;x=y=0}
 onblur=()=>{fire=false;keys.clear();x=y=0}
 ws.onmessage=e=>{
  const data=JSON.parse(e.data)

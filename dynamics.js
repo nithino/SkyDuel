@@ -16,10 +16,16 @@ export function step(p,dt){
  p.power+=(p.throttle-p.power)*(1-Math.exp(-dt*1.65))
  const pull=p.level?clamp(-forward.y*4,-1,1):p.y
  const turn=p.level?0:p.x
- const horizon=p.horizon=Math.atan2(right.y,up.y)
- // Roll the reference back to the horizon when the stick is released.
- if(Math.abs(pull)<.06&&Math.abs(turn)<.06&&!p.manual){
-  frame.multiply(new Quaternion().setFromAxisAngle(new Vector3(0,0,1),clamp(horizon,-1.9*dt,1.9*dt)))
+ const rollAxis=new Vector3(0,0,1)
+ // Rebase on the real horizon without moving the aircraft. Keeping the
+ // opposite rotation in bank lets the roll controller recover smoothly.
+ // Preserve the transported frame through intentional vertical loops.
+ if((p.level||Math.abs(pull)<.06)&&!p.manual&&Math.hypot(right.y,up.y)>1e-6){
+  const tilt=Math.atan2(right.y,up.y)
+  frame.multiply(new Quaternion().setFromAxisAngle(rollAxis,-tilt)).normalize()
+  p.bank+=tilt
+  up.set(0,1,0).applyQuaternion(frame)
+  right.set(1,0,0).applyQuaternion(frame)
  }
  // Gear-down approach mode softens pitch and roll and limits commanded lift.
  const approach=p.gear??0
@@ -44,7 +50,8 @@ export function step(p,dt){
  if(angle)frame.multiply(new Quaternion().setFromAxisAngle(axis.normalize(),angle)).normalize()
  forward.set(0,0,-1).applyQuaternion(frame)
  p.pitch=Math.asin(clamp(forward.y,-1,1));p.yaw=Math.atan2(-forward.x,-forward.z)
- p.attitude=frame.clone().multiply(new Quaternion().setFromAxisAngle(new Vector3(0,0,1),p.bank)).toArray()
+ p.horizon=Math.atan2(right.set(1,0,0).applyQuaternion(frame).y,up.set(0,1,0).applyQuaternion(frame).y)
+ p.attitude=frame.clone().multiply(new Quaternion().setFromAxisAngle(rollAxis,p.bank)).toArray()
  p.gear=clamp((p.gear??0)+(p.gearDown?1:-1)*dt/3.2,0,1)
  const drag=pressureArea*(.023+.027*p.gear+.105*cl*cl+.18*stall+.03*clamp((p.v-290)/65,0,1))
  const thrust=density*(2200+72000*Math.min(1,p.power/.85)+50000*Math.max(0,(p.power-.85)/.15))

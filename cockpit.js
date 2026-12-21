@@ -113,7 +113,7 @@ export function createCabin(){
   h.clearRect(0,0,400,400)
   h.fillStyle='#004c4826';h.fillRect(0,0,400,400)
   h.shadowColor='#07372a';h.shadowBlur=4
-  h.save();h.translate(200,210);h.rotate(p.horizon-p.bank)
+  h.save();h.translate(200,210);h.rotate(p.horizon+p.bank)
   for(let i=-90;i<=90;i+=5){
    const y=(p.pitch+p.alpha-i*Math.PI/180)*704
    if(Math.abs(y)>135)continue
@@ -153,7 +153,7 @@ export function createCabin(){
    line(e,35,y+32,35+330*Math.min(1,Math.abs(v)/(unit?[28,9,250][i]:1)),y+32,v>.85?amber:mint,16)
   })
   center.save();center.beginPath();center.arc(200,200,153,0,7);center.clip()
-  center.translate(200,200);center.rotate(p.horizon-p.bank)
+  center.translate(200,200);center.rotate(p.horizon+p.bank)
   center.fillStyle='#345e86';center.fillRect(-200,-200,400,400)
   center.fillStyle='#8e6047';center.fillRect(-200,p.pitch*185,400,600)
   line(center,-160,p.pitch*185,160,p.pitch*185,'white',4);center.restore()
