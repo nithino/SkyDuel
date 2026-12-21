@@ -1,0 +1,8 @@
+*
+!package*.json
+!*.js
+!index.html
+!F16-flight.glb
+*.test.js
+*check.js
+test-import.js

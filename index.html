@@ -1,0 +1,18 @@
+<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="icon" href="data:,"><title>Skyduel • F-16C v0.6</title>
+<style>
+body{margin:0;overflow:hidden;background:#234455;color:white;font: bold 13px monospace;letter-spacing:1.5px;cursor:crosshair}
+canvas{display:block}[hidden]{display:none!important}div{position:absolute;pointer-events:none;text-shadow:0 1px 4px #123}
+#brand{left:3%;top:5%;font:italic 900 22px Arial;letter-spacing:4px}span{color:#ffce69}
+#score{right:3%;top:5%}#stats,#help,#warning{width:100%;text-align:center;bottom:8%;white-space:pre}
+#help{bottom:3%;font-size:11px}#warning{top:12%;color:#ffe08b;height:2em}
+#target,#aim{transform:translate(-50%,-50%);text-align:center}
+#target{margin-top:-28px;color:#ffbe98}#aim{border:1px solid white;width:28px;height:28px;border-radius:100%;line-height:28px;box-shadow:0 0 3px #345}
+</style>
+<div id="brand">SKY<span>DUEL</span></div><div id="score">CONNECTING</div>
+<div id="field" style="top:17%;width:100%;text-align:center;font-size:11px"></div><div id="gear" style="right:3%;top:10%"></div><div id="stats"></div><div id="help">MOUSE  Steer  ·  W / S  Throttle  ·  HOLD CLICK  Fire  ·  SPACE  Level  ·  G  Gear  ·  A D  Roll  ·  V  View  ·  M  Audio</div>
+<div id="warning"></div><div id="target"></div><div id="aim">+</div>
+<input hidden type=file id=model accept=".glb">
+<div id="asset" style="top:10%;left:3%;font-size:10px">F-16C  /  L  Import GLB</div>
+<script type=importmap>{"imports":{"three":"/three.module.js"}}</script>
+<script type=module src="/flight.js"></script>
+<div id="strain" style="inset:0;background:radial-gradient(ellipse,transparent 26%,#030611 94%);opacity:0"></div>

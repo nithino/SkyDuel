@@ -1,0 +1,54 @@
+import {Quaternion,Vector3,Euler} from 'three'
+const clamp=(x,a,b)=>Math.min(b,Math.max(a,x))
+// The flight-path frame is transported through vertical. Bank rotates
+// the lift vector around that path without changing the velocity vector.
+export function step(p,dt){
+ const g=9.81,mass=10500
+ const frame=p.frame??=new Quaternion().setFromEuler(new Euler(p.pitch,p.yaw,0,'YXZ'))
+ const up=new Vector3(0,1,0).applyQuaternion(frame)
+ const right=new Vector3(1,0,0).applyQuaternion(frame)
+ const forward=new Vector3(0,0,-1).applyQuaternion(frame)
+ const altitude=p.pos.y
+ const density=Math.exp(-altitude/9000)
+ const pressureArea=.5*1.225*density*p.v*p.v*27.87
+ const scale=pressureArea/(mass*g)
+ p.throttle=clamp(p.throttle+p.t*dt*.39,0,1)
+ p.power+=(p.throttle-p.power)*(1-Math.exp(-dt*1.65))
+ const pull=p.level?clamp(-forward.y*4,-1,1):p.y
+ const turn=p.level?0:p.x
+ const horizon=p.horizon=Math.atan2(right.y,up.y)
+ // Roll the reference back to the horizon when the stick is released.
+ if(Math.abs(pull)<.06&&Math.abs(turn)<.06&&!p.manual){
+  frame.multiply(new Quaternion().setFromAxisAngle(new Vector3(0,0,1),clamp(horizon,-1.9*dt,1.9*dt)))
+ }
+ // Gear-down approach mode softens pitch and roll and limits commanded lift.
+ const approach=p.gear??0
+ const vertical=up.y+pull*(pull<0?3-2.25*approach:8-6.6*approach)
+ const lateral=-turn*(7-5.6*approach)-right.y
+ const desired=clamp(Math.atan2(lateral,Math.max(.65,vertical)),-1.46,1.46)
+ const rate=p.manual? -p.manual*3.45:clamp(Math.atan2(Math.sin(desired-p.bank),Math.cos(desired-p.bank))*3.1,-2.15,2.15)
+ p.roll+=(rate-p.roll)*(1-Math.exp(-dt*10))
+ p.bank+=p.roll*dt
+ const c=Math.cos(p.bank),s=Math.sin(p.bank)
+ const demand=p.manual?1:Math.abs(turn)>.08?Math.max(.15,vertical)/Math.max(.13,c):vertical
+ const target=clamp(demand,-3,approach>.98?Math.min(9,Math.max(1,1.28*scale)):9)
+ // Approximate lift curve with reduced lift and increased drag beyond break.
+ const alphaCmd=clamp((target/scale-.23)/4.3,-.23,.49)
+ p.alpha+=(alphaCmd-p.alpha)*(1-Math.exp(-dt*8))
+ const stall=clamp((p.alpha-.31)/.17,0,1)
+ const cl=(.23+4.3*p.alpha)*(1-.58*stall)
+ p.load=clamp(cl*scale,-3,9)
+ const pitchRate=g*(p.load*c-up.y)/p.v
+ const yawRate=g*(p.load*s+right.y)/p.v
+ const axis=new Vector3(pitchRate,yawRate,0),angle=axis.length()*dt
+ if(angle)frame.multiply(new Quaternion().setFromAxisAngle(axis.normalize(),angle)).normalize()
+ forward.set(0,0,-1).applyQuaternion(frame)
+ p.pitch=Math.asin(clamp(forward.y,-1,1));p.yaw=Math.atan2(-forward.x,-forward.z)
+ p.attitude=frame.clone().multiply(new Quaternion().setFromAxisAngle(new Vector3(0,0,1),p.bank)).toArray()
+ p.gear=clamp((p.gear??0)+(p.gearDown?1:-1)*dt/3.2,0,1)
+ const drag=pressureArea*(.023+.027*p.gear+.105*cl*cl+.18*stall+.03*clamp((p.v-290)/65,0,1))
+ const thrust=density*(2200+72000*Math.min(1,p.power/.85)+50000*Math.max(0,(p.power-.85)/.15))
+ p.v=clamp(p.v+dt*((thrust-drag)/mass-g*forward.y),30,600)
+ p.slow=scale*1.52<1.18
+ p.stall=stall
+}

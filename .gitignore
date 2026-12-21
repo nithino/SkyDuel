@@ -1,0 +1,10 @@
+node_modules/
+__pycache__/
+.DS_Store
+.env*
+*.log
+# Keep supplied CAD, derivatives and captured gameplay private by default.
+*.glb
+*.IGS
+*.SLDPRT
+/*.png
