@@ -1,5 +1,20 @@
 import * as T from 'three'
 
+// Mix sustained stick deflection with the roll transient and automatic trim.
+export function deflection(p){
+ const limit=T.MathUtils.clamp
+ const stick=limit((p.x||0)+(p.manual||0),-1,1)
+ const roll=limit(.48*p.roll-.69*stick,-1,1)
+ const pitch=limit(.28*(p.y||0)+.75*p.alpha+.024*(p.load-1),-.35,.39)
+ const flap=Math.max(p.flap||0,.62*T.MathUtils.smoothstep(p.gear||0,.2,1))
+ return {
+  yaw:limit(.34*stick+.47*(p.rudder||0)-.06*p.roll,-.48,.48),
+  leading:-limit(p.alpha*.9+.20*flap,0,.4),
+  flap:s=>limit(.48*flap+.39*s*roll,-.4,.61),
+  tail:s=>limit(-pitch+.21*s*roll,-.46,.46)
+ }
+}
+
 // Pivot in original CAD coordinates. Each player owns separate joints but
 // shares the underlying buffer geometry and paint maps.
 export function rigAircraft(scene){
@@ -36,15 +51,14 @@ export function rigAircraft(scene){
   const gear=p.gear||0
   const opening=T.MathUtils.smoothstep(gear,0,.27)
   const down=T.MathUtils.smoothstep(gear,.2,1)
-  const roll=T.MathUtils.clamp(p.roll/3.45,-1,1)
-  const pitch=T.MathUtils.clamp(p.alpha*1.25+(p.load-1)*.019,-.29,.37)
-  rudder(.16*p.x-.11*roll)
+  const surface=deflection(p)
+  rudder(surface.yaw)
   nose(-1.64*(1-down),down>.015,p.onGround?p.steer:0)
   cover(-1.53*(1-opening))
   for(const {s,flap,leading,tail,door,wheel} of wings){
-   flap(s*(.31*down+.33*s*roll))
-   leading(-s*T.MathUtils.clamp(p.alpha*.85+.115*down,0,.34))
-   tail(s*(-pitch+.145*s*roll))
+   flap(s*surface.flap(s))
+   leading(s*surface.leading)
+   tail(s*surface.tail(s))
    door(-s*2.11*(1-opening))
    wheel(1.68*(1-down),down>.015)
   }

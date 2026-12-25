@@ -12,6 +12,12 @@ For Docker, run `docker compose up -d --build`. Run `npm test` for physics tests
 
 The built-in aircraft needs no downloads. The supplied CAD files, converted model and gameplay screenshots are excluded from version control. To use the custom rig locally, place the matching `F16-flight.glb` in the project root before starting or building. The server shares that file with connected clients and Docker includes it in local builds. Keep those builds private.
 
+## Flight assistance and control surfaces
+
+Move the pointer to steer. With the mouse at rest, input fades from 0.45 to 0.9 seconds and the jet rolls upright and returns toward a horizontal flight path. Hold H to sustain a mouse command. Space clears steering immediately and requests level flight. The P practice approach preserves its glide until Space or gear retraction. Near the runway pitch commands last longer for rotation and flare.
+
+T toggles a close rear-quarter view. Q/E operate the rudder, C toggles flaps, and A/D roll. Flaperons and stabilators respond to both sustained and changing inputs. Gear deployment adds automatic flap droop. The custom CAD rig and built-in jet use the same control mixer. Generic imported models have no automatic hinges.
+
 ## v0.6 airbase
 Start parked facing east. Tap W for low taxi power (roughly 10–15%), steer with mouse or A/D, reduce throttle with S and brake with B. Follow yellow paint across the apron, turn left onto runway 36 and center the mouse. The automatic gear interlock prevents retraction on the ground. Stopped aircraft can use R to line up, P for final approach practice, or F for the airborne duel start (both pilots select F).
 

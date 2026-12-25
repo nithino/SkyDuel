@@ -1,4 +1,4 @@
-import {rigAircraft} from './rig.js'
+import {rigAircraft,deflection} from './rig.js'
 import {paint} from './detail.js'
 import * as T from './three.module.js'
 export function fighter(scene,red){
@@ -81,9 +81,11 @@ export function fighter(scene,red){
  // Dorsal fairing, swept fin and cap
  hull([[.38,0,0],[2,.29,.37],[4.8,.23,.37],[5.9,.16,.22],[6,.01,.01]],gray,0,.77)
  function fin(points,c,t){plate(points,c,t).rotation.z=Math.PI/2}
- fin([[.76,1.36],[3.54,4.24],[3.54,5.36],[.77,5.05]],gray,.135)
+ fin([[.76,1.36],[3.54,4.24],[3.54,5.36],[3.25,5.34],[3.25,4.87],[1.21,4.14],[1.21,5.09],[.77,5.05]],gray,.135)
  fin([[3.29,4],[3.54,4.24],[3.54,5.36],[3.29,5.34]],trim,.15)
- fin([[1.21,4.16],[3.25,4.89],[3.25,5.34],[1.21,5.09]],dark,.14)
+ const rudder=plate([[0,0],[2.04,.73],[2.04,1.18],[0,.93]],dark,.14)
+ rudder.geometry.rotateZ(Math.PI/2);rudder.position.set(0,1.21,4.16)
+ const hingeAxis=new T.Vector3(0,1,.36).normalize()
  for(const s of [-1,1]){
   const c=document.createElement('canvas');c.width=c.height=256
   const ctx=c.getContext('2d');ctx.fillStyle='#192739';ctx.textAlign='center';ctx.font='bold 116px Arial'
@@ -124,9 +126,13 @@ export function fighter(scene,red){
  beam.position.z=-52
  function animate(p){
   body.rotation.x=p.alpha
-  updateRig?.(p)
-  for(const [m,s] of tails)m.rotation.x=-p.y*.24+s*p.roll*.035
-  for(const [m,s] of flaps)m.rotation.x=s*p.roll*.065
+  if(updateRig)updateRig(p)
+  else{
+   const surface=deflection(p)
+   rudder.quaternion.setFromAxisAngle(hingeAxis,surface.yaw)
+   for(const [m,s] of tails)m.rotation.x=surface.tail(s)
+   for(const [m,s] of flaps)m.rotation.x=surface.flap(s)
+  }
   const burn=Math.max(0,(p.power-.85)/.15)
   flame.visible=burn>0;flame.scale.y=burn*(3.8+Math.random()*.4)
   flame.material.opacity=burn*.43

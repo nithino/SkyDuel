@@ -32,3 +32,15 @@ for(const gear of [0,.16,.6,1,.6,.16,0]){
  for(const part of ['noseDoor','doorL','doorR'])assert.equal(joint(part).quaternion.w===1,gear>=.27)
 }
 })
+
+import {deflection} from './rig.js'
+test('surfaces remain deflected with steady input after the roll stops',()=>{
+ const neutral={x:0,y:0,alpha:0,load:1,roll:0}
+ for(const s of [-1,1]){
+  const d=deflection({...neutral,x:s})
+  assert.ok(d.yaw*s>.25&&d.flap(s)<-.2&&d.flap(-s)>.2)
+  assert.ok(deflection({...neutral,rudder:s}).yaw*s>.4)
+  assert.ok(deflection({...neutral,y:s}).tail(1)*s<-.2)
+  assert.ok(deflection({...neutral,flap:1}).flap(s)>.4)
+ }
+})

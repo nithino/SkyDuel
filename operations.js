@@ -14,13 +14,13 @@ export function spawn(p,mode='apron'){
  Object.assign(p,{pos,gear,gearDown:!!gear,frame,attitude:frame.toArray(),horizon:0,stall:0,yaw,pitch,bank:0,
  v:duel?175:approach?89:0,roll:0,throttle:onGround?0:duel?.2:.14,power:onGround?0:duel?.2:.14,
  load:1,alpha:approach?.09:0,hp:100,dead:0,shot:0,onGround,slow:false,steer:0,compression:0,
- reason:'',x:0,y:0,stickX:0,stickY:0,brake:false,landed:false})
+ glide:approach,level:false,autoLevel:false,flaps:false,flap:0,rudder:0,pedal:0,manual:0,reason:'',x:0,y:0,stickX:0,stickY:0,brake:false,landed:false})
 }
 function crash(p,msg){p.reason=msg;p.dead=125}
 function wheels(p,dt){
  const pavement=surface(p.pos),rough=pavement==='grass'
  const speed=p.v
- const axis=clamp(p.x+(p.manual||0),-1,1)
+ const axis=clamp(p.x+(p.manual||0)+p.rudder,-1,1)
  const steer=axis*.55/(1+(speed/11)**2)
  p.steer+=(steer-p.steer)*(1-Math.exp(-dt*6))
  const lateral=clamp(speed*speed*Math.tan(p.steer)/3.95,-4.5,4.5)
@@ -32,7 +32,7 @@ function wheels(p,dt){
  const rotation=p.landed&&p.power<.65?0:clamp((speed-58)/23,0,1)*clamp(p.y*2.3,0,1)
  p.alpha+=clamp(rotation*.207-p.alpha,-dt*.23,dt*.15)
  const q=.5*1.225*speed*speed*27.87
- const cl=.36+4.3*p.alpha
+ const cl=.36+.09*p.flap+4.3*p.alpha
  const lift=q*cl/10500
  const normal=Math.max(0,9.81-lift)
  const friction=Math.sqrt(Math.max(0,(normal*(rough?.39:.73))**2-lateral**2))
@@ -52,7 +52,12 @@ function wheels(p,dt){
  }
 }
 export function advance(p,dt){
- const blend=1-Math.exp(-dt*7)
+ const blend=1-Math.exp(-dt*(p.onGround?7:4.5))
+ p.rudder+=(p.pedal-p.rudder)*blend
+ p.flap=clamp(p.flap+(p.flaps?1:-1)*dt/.9,0,1)
+ if(p.level||!p.gearDown||p.onGround)p.glide=false
+ const released=!p.manual&&!p.pedal&&Math.abs(p.stickX)<.001&&Math.abs(p.stickY)<.001
+ p.autoLevel=!p.onGround&&!p.glide&&(p.level||released)
  p.x+=(p.stickX-p.x)*blend;p.y+=(p.stickY-p.y)*blend
  if(p.onGround)wheels(p,dt)
  else step(p,dt)

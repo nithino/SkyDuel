@@ -30,3 +30,17 @@ export function mouseAxis(raw){
  const t=Math.min(1,Math.max(0,(Math.abs(raw)-.055)/.945))
  return Math.sign(raw)*(.26*t+.74*t*t*t)
 }
+
+// Keep normal mouse-follow during motion. An idle pointer releases the
+// virtual stick even when it is parked against the edge of the screen.
+export function stickWeight(ms,hold){
+ if(hold||ms<=450)return 1
+ const t=Math.min(1,(ms-450)/450)
+ return 1-t*t*(3-2*t)
+}
+
+// Allow enough time for the wheels to lift or a flare to settle.
+export function pitchWeight(ms,hold,p){
+ const nearRunway=p.gearDown&&p.pos.y<deck+16&&Math.abs(p.pos.x)<40
+ return stickWeight(ms-(nearRunway?1350:0),hold)
+}

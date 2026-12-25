@@ -18,7 +18,7 @@ assert.ok(run({t:1}).power>.85)
 assert.ok(run({t:1}).v>run({}).v)
 assert.ok(run({v:60},30).pitch<0)
 assert.ok(Math.abs(run({bank:1}).bank)<.01)
-const inverted=run({manual:1},51)
+const inverted=run({manual:1},90)
 assert.ok(Math.abs(inverted.bank)>3)
 assert.ok(run({v:65,y:1},50).stall>.5)
 const loop=run({v:260,t:1,y:1},0)
@@ -42,7 +42,7 @@ assert.ok(Math.abs(run({gearDown:true},80).gear-.5)<1e-6)
 import {Vector3,Quaternion} from 'three'
 for(const direction of [-1,1]){
  for(const mode of ['mouse','manual','level']){
-  const p=run({v:220,power:.65,throttle:.65,x:mode==='manual'?0:direction,manual:mode==='manual'?direction:0},mode==='manual'?51:150)
+  const p=run({v:220,power:.65,throttle:.65,x:mode==='manual'?0:direction,manual:mode==='manual'?direction:0},mode==='manual'?90:150)
   const up=()=>new Vector3(0,1,0).applyQuaternion(new Quaternion().fromArray(p.attitude))
   assert.ok(up().y<.4)
   p.manual=0;p.level=mode==='level'

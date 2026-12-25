@@ -3,7 +3,7 @@ import {createCabin} from './cockpit.js'
 import {loadAirframe} from './model.js'
 import {fighter} from './f16.js'
 import * as T from './three.module.js'
-import {islands,mouseAxis,deck,surface} from './islands.js'
+import {islands,mouseAxis,stickWeight,pitchWeight,deck,surface} from './islands.js'
 const scene=new T.Scene(),camera=new T.PerspectiveCamera(60,1,.15,22000)
 const renderer=new T.WebGLRenderer({antialias:true})
 document.body.append(renderer.domElement)
@@ -91,8 +91,10 @@ ui('model').onchange=async e=>{
  }catch(err){ui('asset').textContent='GLB failed · '+err.message.slice(0,45)}
  e.target.value=''
 }
+let lastMotion=-Infinity,tailView=false
 onmousemove=e=>{
  if(inspect())return
+ lastMotion=performance.now()
  x=mouseAxis(e.clientX/innerWidth*2-1)
  y=mouseAxis(1-e.clientY/innerHeight*2)
 }
@@ -103,9 +105,11 @@ onkeydown=e=>{
  if(start&&!e.repeat&&me?.onGround&&me.v<1&&!closed){
   x=y=0;ws.send(JSON.stringify(start))
  }
+ if(e.code==='KeyT'&&!e.repeat){tailView=!tailView;view=0}
+ if(e.code==='KeyC'&&!e.repeat&&ws.readyState===1)ws.send(JSON.stringify('flaps'))
  if(e.code==='KeyG'&&!e.repeat&&ws.readyState===1)ws.send(JSON.stringify('gear'))
  if(e.code==='KeyL'&&!e.repeat)ui('model').click()
- if(e.code==='KeyV'&&!e.repeat)view=(view+1)%3
+ if(e.code==='KeyV'&&!e.repeat){tailView=false;view=(view+1)%3}
  if(e.code==='KeyM'&&!e.repeat){startAudio();muted=!muted}
 }
 let muted=true
@@ -130,7 +134,9 @@ ws.onclose=e=>{closed=true;sound?.(0,true);ui('warning').textContent=e.code===40
 setInterval(()=>{
  if(me&&!closed){
   const level=keys.has('Space')
-  ws.send(JSON.stringify([level?0:x,level?0:y,+keys.has('KeyW')-keys.has('KeyS'),fire,level?0:+keys.has('KeyD')-keys.has('KeyA'),level,keys.has('KeyB')]))
+  const age=performance.now()-lastMotion,hold=keys.has('KeyH')
+  const weight=level?0:stickWeight(age,hold)
+  ws.send(JSON.stringify([weight*x,level?0:pitchWeight(age,hold,me)*y,+keys.has('KeyW')-keys.has('KeyS'),fire,level?0:+keys.has('KeyD')-keys.has('KeyA'),level,keys.has('KeyB'),level?0:+keys.has('KeyE')-keys.has('KeyQ')]))
  }
 },20)
 function place({root,beam,animate},p,a){
@@ -160,25 +166,28 @@ renderer.setAnimationLoop(now=>{
  if(me.onGround&&me.v<1)tracking.copy(q)
  tracking.slerp(q,1-(1-a)**.51)
  const camQ=view===2?q:tracking
- camera.position.set(...(view===1?[10.4,me.onGround?3.3:5-7.7*T.MathUtils.smoothstep(me.gear,0,1),-7.8]:view===2?[0,1.06,-3.6]:[0,6.8,20])).applyQuaternion(camQ).add(root.position)
+ camera.position.set(...(tailView?[3.9,4.1,12.8]:view===1?[10.4,me.onGround?3.3:5-7.7*T.MathUtils.smoothstep(me.gear,0,1),-7.8]:view===2?[0,1.06,-3.6]:[0,6.8,20])).applyQuaternion(camQ).add(root.position)
  camera.quaternion.copy(camQ)
  const nearField=surface(me.pos)!=='outside'
  if(nearField)camera.position.y=Math.max(deck+.65,camera.position.y)
- if(view===0)camera.rotateX(me.onGround?-.19:-.115)
+ if(view===0)camera.rotateX(tailView?-.30:me.onGround?-.19:-.115)
+ if(tailView)camera.rotateY(.34)
  if(view===1){camera.up.set(0,1,0).applyQuaternion(camQ);camera.lookAt(root.position)}
  if(view===2)camera.rotateX(me.alpha-(inspect()?.374:.067))
  root.visible=!me.dead&&view!==2
+ ui('assist').textContent=(me.flaps?'FLAPS  ·  ':'')+(me.autoLevel?'AUTO LEVEL':me.onGround?'T  Tail view':'H  Hold turn')
  ui('stats').hidden=view===2
  Object.assign(ui('help').style,view===2?{left:'3%',width:'23%',bottom:'78%',textAlign:'left',whiteSpace:'normal'}:{left:'0',width:'100%',bottom:'3%',textAlign:'center',whiteSpace:'pre'})
  ui('help').textContent=view===2?(inspect()?'CLICK  Controls  ·  RELEASE SHIFT  Resume flight':'SHIFT  Panel  ·  V  View  ·  M  Audio'):help
 
+ if(tailView)ui('help').textContent='Q / E  Rudder  ·  C  Flaps  ·  A / D  Roll  ·  H  Hold input  ·  T  Chase'
  strain+=(T.MathUtils.clamp((me.load-5)/4,0,1)-strain)*(1-(1-a)**.026)
  ui('strain').style.opacity=strain*.82
  if(me.stall>.05)camera.rotateX(Math.sin(now*.083)*me.stall*.008)
  sound?.(me.power,muted||!!me.dead||document.hidden)
  camera.updateMatrixWorld()
  marker('aim',new T.Vector3(0,0,-500).applyQuaternion(q).add(root.position))
- ui('aim').hidden=view===1||me.onGround;ui('target').hidden=true
+ ui('aim').hidden=tailView||view===1||me.onGround;ui('target').hidden=true
  let hint=''
  if(other&&!other.dead&&!me.onGround&&!other.onGround){
   const v=enemy.root.position.clone(),dist=v.distanceTo(root.position)

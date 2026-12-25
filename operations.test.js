@@ -57,3 +57,37 @@ for(let i=0;i<700&&sortie.onGround&&!sortie.dead;i++){
  run(sortie,1)
 }
 assert.ok(!sortie.onGround&&!sortie.dead)
+
+import {stickWeight} from './islands.js'
+import {Quaternion,Vector3} from 'three'
+for(const sign of [-1,1]){
+ const p=pilot('duel')
+ for(let i=0;i<350;i++){
+  p.stickX=sign*.7*stickWeight(i*20,false)
+  p.stickY=.42*stickWeight(i*20,false)
+  advance(p,.02)
+  if(i===27)assert.ok(Math.abs(p.bank)>.2&&Math.abs(p.bank)<.65)
+ }
+ const up=new Vector3(0,1,0).applyQuaternion(new Quaternion().fromArray(p.attitude))
+ assert.ok(p.autoLevel&&up.y>.9999&&Math.abs(p.pitch)<.003)
+}
+assert.equal(stickWeight(5000,true),1)
+const small=pilot('duel')
+small.stickX=mouseAxis(.3)
+run(small,110)
+assert.ok(Math.abs(small.bank)<.13)
+
+import {pitchWeight} from './islands.js'
+for(const mode of ['runway','approach']){
+ const p=pilot(mode)
+ p.t=mode==='runway'?1:0
+ let n=0
+ for(let i=0;i<1200&&!p.dead&&!p.landed;i++){
+  if(n||(mode==='runway'?p.v>=75:p.pos.y<14.6)){
+   p.stickY=mouseAxis(mode==='runway'?.72:.4)*pitchWeight(20*n++,false,p)
+  }
+  advance(p,.02)
+ }
+ assert.ok(!p.dead&&p.hp===100)
+ assert.ok(mode==='runway'?(!p.onGround&&p.pos.y>20):p.landed)
+}
