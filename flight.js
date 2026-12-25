@@ -92,7 +92,13 @@ ui('model').onchange=async e=>{
  e.target.value=''
 }
 let lastMotion=-Infinity,tailView=false
+function followPointer(e){
+ const aim=ui('aim')
+ aim.style.left=e.clientX+'px'
+ aim.style.top=e.clientY+'px'
+}
 onmousemove=e=>{
+ followPointer(e)
  if(inspect())return
  lastMotion=performance.now()
  x=mouseAxis(e.clientX/innerWidth*2-1)
@@ -115,6 +121,7 @@ onkeydown=e=>{
 let muted=true
 onkeyup=e=>keys.delete(e.code)
 onmousedown=e=>{
+ followPointer(e)
  if(inspect()){
   cabin.click(e.clientX/innerWidth*2-1,1-e.clientY/innerHeight*2)
   ui("help").dataset.settings=JSON.stringify(cabin.state)
@@ -130,7 +137,7 @@ ws.onmessage=e=>{
  if(data.id){id=data.id;return}
  me=data.find(p=>p.id===id);other=data.find(p=>p.id!==id)
 }
-ws.onclose=e=>{closed=true;sound?.(0,true);ui('warning').textContent=e.code===4000?'BOTH SEATS TAKEN':'DISCONNECTED · RELOAD TO JOIN'}
+ws.onclose=e=>{closed=true;document.body.classList.remove('flying');ui('aim').hidden=ui('gun').hidden=true;sound?.(0,true);ui('warning').textContent=e.code===4000?'BOTH SEATS TAKEN':'DISCONNECTED · RELOAD TO JOIN'}
 setInterval(()=>{
  if(me&&!closed){
   const level=keys.has('Space')
@@ -186,8 +193,14 @@ renderer.setAnimationLoop(now=>{
  if(me.stall>.05)camera.rotateX(Math.sin(now*.083)*me.stall*.008)
  sound?.(me.power,muted||!!me.dead||document.hidden)
  camera.updateMatrixWorld()
- marker('aim',new T.Vector3(0,0,-500).applyQuaternion(q).add(root.position))
- ui('aim').hidden=tailView||view===1||me.onGround;ui('target').hidden=true
+ // Mouse commands steering. The smaller pip stays on the fixed gun line.
+ const flying=!me.dead&&!me.onGround&&!inspect()
+ document.body.classList.toggle('flying',flying)
+ ui('aim').hidden=!flying
+ if(flying&&!tailView&&view!==1){
+  marker('gun',new T.Vector3(0,0,-500).applyQuaternion(q).add(root.position))
+ }else ui('gun').hidden=true
+ ui('target').hidden=true
  let hint=''
  if(other&&!other.dead&&!me.onGround&&!other.onGround){
   const v=enemy.root.position.clone(),dist=v.distanceTo(root.position)

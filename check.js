@@ -30,7 +30,13 @@ rival.on('message',buf=>{
  if(snapshot.some(p=>p.kills===1&&p.gear===1))observedDown=true
  if(observedDown&&snapshot.some(p=>p.kills===1&&p.gear===0))observedUp=true
 })
-await p.mouse.up();await p.keyboard.press('v');await p.waitForTimeout(450);await p.screenshot({path:'falcon.png'})
+await p.mouse.up()
+for(const [x,y] of [[491,324],[684,418],[600,375]]){
+ await p.mouse.move(x,y)
+ const box=await p.locator('#aim').boundingBox()
+ assert.ok(box&&Math.abs(box.x+box.width/2-x)<1&&Math.abs(box.y+box.height/2-y)<1)
+}
+await p.keyboard.press('v');await p.waitForTimeout(450);await p.screenshot({path:'falcon.png'})
 await p.keyboard.press('g')
 await p.waitForFunction(()=>document.querySelector('#gear').textContent.includes('DOWN'),null,{timeout:8000})
 await p.screenshot({path:'gear.png'})
