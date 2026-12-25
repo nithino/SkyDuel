@@ -14,14 +14,15 @@ export function step(p,dt){
  const scale=pressureArea/(mass*g)
  p.throttle=clamp(p.throttle+p.t*dt*.39,0,1)
  p.power+=(p.throttle-p.power)*(1-Math.exp(-dt*1.65))
- const leveling=p.level||p.autoLevel
+ const tracking=p.course&&!p.level&&!p.manual&&!p.pedal
+ const leveling=p.level||(!tracking&&p.autoLevel)
  const pull=leveling?0:p.y
  const turn=leveling?0:p.x
  const rollAxis=new Vector3(0,0,1)
  // Rebase on the real horizon without moving the aircraft. Keeping the
  // opposite rotation in bank lets the roll controller recover smoothly.
  // Preserve the transported frame through intentional vertical loops.
- if((leveling||Math.abs(pull)<.06)&&!p.manual&&Math.hypot(right.y,up.y)>1e-6){
+ if((tracking||leveling||Math.abs(pull)<.06)&&!p.manual&&Math.hypot(right.y,up.y)>1e-6){
   const tilt=Math.atan2(right.y,up.y)
   frame.multiply(new Quaternion().setFromAxisAngle(rollAxis,-tilt)).normalize()
   p.bank+=tilt
@@ -32,10 +33,27 @@ export function step(p,dt){
  const approach=p.gear??0
  // Track a bank angle proportional to stick travel. A tiny displacement
  // used to command a large bank because lateral G was converted via atan2.
- const vertical=leveling
+ let vertical=leveling
   ?up.y+clamp(-forward.y*p.v*.92/g,-2.1,3.7)
   :up.y+pull*(pull<0?2.15-1.4*approach:3.5-2.1*approach+4.5*pull*pull*(1-approach))
- const desired=-turn*(1.24-.65*approach)
+ let desired=-turn*(1.24-.65*approach)
+ p.aligned=false
+ if(tracking){
+  const [x,y,z]=p.course
+  const delta=Math.atan2(-x,-z)-p.yaw
+  const heading=Math.atan2(Math.sin(delta),Math.cos(delta))
+  const elevation=Math.atan2(y,Math.hypot(x,z))-p.pitch
+  // Reserve lift for turning. Reduce bank early so the jet rolls out on course.
+  const horizontal=Math.max(.08,Math.cos(p.pitch))
+  const maxBank=Math.min(1.19-.53*approach,Math.acos(clamp(horizontal/Math.max(1,scale*1.14),0,1)))
+  const lateral=clamp(heading*horizontal*p.v*.85/g,-2.5,2.5)
+  const bound=Math.min(3.4,Math.max(0,scale*1.2-horizontal))
+  vertical=horizontal+clamp(elevation*p.v*1.15/g,Math.abs(heading)>.04?-.55:-1.7,bound)
+  desired=clamp(Math.atan2(lateral,Math.max(.55,vertical)),-maxBank,maxBank)
+  p.aligned=Math.abs(heading)<.004&&Math.abs(elevation)<.004&&Math.abs(Math.sin(p.bank))<.035&&Math.cos(p.bank)>0
+  p.x=-desired/1.24
+  p.y=clamp(elevation*4,-1,1)
+ }
  const error=Math.atan2(Math.sin(desired-p.bank),Math.cos(desired-p.bank))
  const rate=p.manual&&!leveling? -p.manual*1.85:clamp(error*2.55,-1.33,1.33)
  p.roll+=(rate-p.roll)*(1-Math.exp(-dt*10))

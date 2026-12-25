@@ -34,8 +34,9 @@ sockets.on('connection',ws=>{
    if(['runway','approach','duel'].includes(input)&&p.onGround&&p.v<1&&!p.dead){spawn(p,input);return}
    if(input==='flaps'){if(!p.dead)p.flaps=!p.flaps;return}
    if(input==='gear'){if(!p.dead&&!p.onGround)p.gearDown=!p.gearDown;return}
-   const [x,y,t,f,manual=0,level=false,brake=false,pedal=0]=input
-   if([x,y,t,manual,pedal].every(n=>Number.isFinite(n)&&Math.abs(n)<=1))Object.assign(p,{stickX:x,stickY:y,pedal,brake:!!brake,t,f:!!f,manual,level:!!level})
+   const [x,y,t,f,manual=0,level=false,brake=false,pedal=0,course=null]=input
+   if(course!==null&&(!Array.isArray(course)||course.length!==3||!course.every(Number.isFinite)||Math.abs(Math.hypot(...course)-1)>.001))return
+   if([x,y,t,manual,pedal].every(n=>Number.isFinite(n)&&Math.abs(n)<=1))Object.assign(p,{course:p.onGround||p.dead||level||manual||pedal?null:course,stickX:x,stickY:y,pedal,brake:!!brake,t,f:!!f,manual,level:!!level})
   }catch{}
  })
  ws.on('close',()=>players.delete(ws))

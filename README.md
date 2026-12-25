@@ -14,7 +14,7 @@ The built-in aircraft needs no downloads. The supplied CAD files, converted mode
 
 ## Flight assistance and control surfaces
 
-Move the pointer to steer. With the mouse at rest, input fades from 0.45 to 0.9 seconds and the jet rolls upright and returns toward a horizontal flight path. Hold H to sustain a mouse command. Space clears steering immediately and requests level flight. The P practice approach preserves its glide until Space or gear retraction. Near the runway pitch commands last longer for rotation and flare.
+In chase or cockpit flight, move the mouse to select a direction. The white crosshair marks that direction as the camera turns. The yellow dot shows the current gun line. When they meet, the aircraft rolls upright and holds the selected heading and climb or descent angle, subject to available lift. Space cancels the course and levels the jet. H switches to sustained direct steering. Manual roll, rudder and camera changes cancel the selected course. Taxi, rotation and the inspection cameras use direct steering.
 
 T toggles a close rear-quarter view. Q/E operate the rudder, C toggles flaps, and A/D roll. Flaperons and stabilators respond to both sustained and changing inputs. Gear deployment adds automatic flap droop. The custom CAD rig and built-in jet use the same control mixer. Generic imported models have no automatic hinges.
 

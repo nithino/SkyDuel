@@ -14,7 +14,7 @@ export function spawn(p,mode='apron'){
  Object.assign(p,{pos,gear,gearDown:!!gear,frame,attitude:frame.toArray(),horizon:0,stall:0,yaw,pitch,bank:0,
  v:duel?175:approach?89:0,roll:0,throttle:onGround?0:duel?.2:.14,power:onGround?0:duel?.2:.14,
  load:1,alpha:approach?.09:0,hp:100,dead:0,shot:0,onGround,slow:false,steer:0,compression:0,
- glide:approach,level:false,autoLevel:false,flaps:false,flap:0,rudder:0,pedal:0,manual:0,reason:'',x:0,y:0,stickX:0,stickY:0,brake:false,landed:false})
+ course:null,aligned:false,glide:approach,level:false,autoLevel:false,flaps:false,flap:0,rudder:0,pedal:0,manual:0,reason:'',x:0,y:0,stickX:0,stickY:0,brake:false,landed:false})
 }
 function crash(p,msg){p.reason=msg;p.dead=125}
 function wheels(p,dt){
@@ -57,7 +57,7 @@ export function advance(p,dt){
  p.flap=clamp(p.flap+(p.flaps?1:-1)*dt/.9,0,1)
  if(p.level||!p.gearDown||p.onGround)p.glide=false
  const released=!p.manual&&!p.pedal&&Math.abs(p.stickX)<.001&&Math.abs(p.stickY)<.001
- p.autoLevel=!p.onGround&&!p.glide&&(p.level||released)
+ p.autoLevel=!p.course&&!p.onGround&&!p.glide&&(p.level||released)
  p.x+=(p.stickX-p.x)*blend;p.y+=(p.stickY-p.y)*blend
  if(p.onGround)wheels(p,dt)
  else step(p,dt)
@@ -78,7 +78,7 @@ export function advance(p,dt){
    else if(p.gear<.999)crash(p,'GEAR NOT LOCKED')
    else if(bank>.215||angle<-.055||angle>.246||sink>5.5||Math.abs(dir.x)>.22||p.v>119)crash(p,'HARD LANDING')
    else{
-    p.onGround=true;p.landed=true;p.pitch=p.bank=p.roll=p.stall=p.horizon=0
+    p.course=null;p.onGround=true;p.landed=true;p.pitch=p.bank=p.roll=p.stall=p.horizon=0
     p.slow=false;p.load=1;p.compression=clamp(sink*.045,0,.24)
     p.alpha=Math.max(0,angle);p.pos.y=contact-p.compression
     p.hp=Math.max(1,p.hp-Math.round(Math.max(0,sink-3)*15))

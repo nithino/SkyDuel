@@ -44,3 +44,12 @@ export function pitchWeight(ms,hold,p){
  const nearRunway=p.gearDown&&p.pos.y<deck+16&&Math.abs(p.pos.x)<40
  return stickWeight(ms-(nearRunway?1350:0),hold)
 }
+
+// Intersect the camera ray with the same 500 m sphere used by the gun pip.
+// The direction stays fixed in world space until the next pointer movement.
+export function sightDirection(camera,origin,ndcX,ndcY){
+ const offset=camera.position.clone().sub(origin)
+ const ray=offset.clone().set(ndcX,ndcY,.5).unproject(camera).sub(camera.position).normalize()
+ const along=offset.dot(ray)
+ return offset.addScaledVector(ray,Math.sqrt(500**2-offset.lengthSq()+along**2)-along).normalize()
+}

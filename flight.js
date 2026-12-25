@@ -3,7 +3,7 @@ import {createCabin} from './cockpit.js'
 import {loadAirframe} from './model.js'
 import {fighter} from './f16.js'
 import * as T from './three.module.js'
-import {islands,mouseAxis,stickWeight,pitchWeight,deck,surface} from './islands.js'
+import {sightDirection,islands,mouseAxis,stickWeight,pitchWeight,deck,surface} from './islands.js'
 const scene=new T.Scene(),camera=new T.PerspectiveCamera(60,1,.15,22000)
 const renderer=new T.WebGLRenderer({antialias:true})
 document.body.append(renderer.domElement)
@@ -91,7 +91,7 @@ ui('model').onchange=async e=>{
  }catch(err){ui('asset').textContent='GLB failed · '+err.message.slice(0,45)}
  e.target.value=''
 }
-let lastMotion=-Infinity,tailView=false
+let lastMotion=-Infinity,tailView=false,course=null
 function followPointer(e){
  const aim=ui('aim')
  aim.style.left=e.clientX+'px'
@@ -100,12 +100,19 @@ function followPointer(e){
 onmousemove=e=>{
  followPointer(e)
  if(inspect())return
+ if(me&&!me.dead&&!me.onGround&&!tailView&&view!==1&&!keys.has('Space')&&!keys.has('KeyH')&&!keys.has('KeyA')&&!keys.has('KeyD')&&!keys.has('KeyQ')&&!keys.has('KeyE')){
+  course=sightDirection(camera,self.root.position,e.clientX/innerWidth*2-1,1-e.clientY/innerHeight*2)
+ }
  lastMotion=performance.now()
  x=mouseAxis(e.clientX/innerWidth*2-1)
  y=mouseAxis(1-e.clientY/innerHeight*2)
 }
 onkeydown=e=>{
  keys.add(e.code)
+ if(['Space','KeyH','KeyA','KeyD','KeyQ','KeyE','KeyT','KeyV'].includes(e.code)){
+  course=null
+  if(e.code!=='KeyH')x=y=0
+ }
  if(inspect()||e.code==='Space'){fire=false;x=y=0}
  const start={KeyR:'runway',KeyP:'approach',KeyF:'duel'}[e.code]
  if(start&&!e.repeat&&me?.onGround&&me.v<1&&!closed){
@@ -121,7 +128,7 @@ onkeydown=e=>{
 let muted=true
 onkeyup=e=>keys.delete(e.code)
 onmousedown=e=>{
- followPointer(e)
+ if(!course)followPointer(e)
  if(inspect()){
   cabin.click(e.clientX/innerWidth*2-1,1-e.clientY/innerHeight*2)
   ui("help").dataset.settings=JSON.stringify(cabin.state)
@@ -131,19 +138,20 @@ onmousedown=e=>{
 }
 onmouseup=()=>fire=false
 document.documentElement.onmouseleave=()=>{fire=false;x=y=0}
-onblur=()=>{fire=false;keys.clear();x=y=0}
+onblur=()=>{course=null;fire=false;keys.clear();x=y=0}
 ws.onmessage=e=>{
  const data=JSON.parse(e.data)
  if(data.id){id=data.id;return}
  me=data.find(p=>p.id===id);other=data.find(p=>p.id!==id)
+ if(me?.dead||me?.onGround)course=null
 }
 ws.onclose=e=>{closed=true;document.body.classList.remove('flying');ui('aim').hidden=ui('gun').hidden=true;sound?.(0,true);ui('warning').textContent=e.code===4000?'BOTH SEATS TAKEN':'DISCONNECTED · RELOAD TO JOIN'}
 setInterval(()=>{
  if(me&&!closed){
   const level=keys.has('Space')
   const age=performance.now()-lastMotion,hold=keys.has('KeyH')
-  const weight=level?0:stickWeight(age,hold)
-  ws.send(JSON.stringify([weight*x,level?0:pitchWeight(age,hold,me)*y,+keys.has('KeyW')-keys.has('KeyS'),fire,level?0:+keys.has('KeyD')-keys.has('KeyA'),level,keys.has('KeyB'),level?0:+keys.has('KeyE')-keys.has('KeyQ')]))
+  const weight=level||course?0:stickWeight(age,hold)
+  ws.send(JSON.stringify([weight*x,level||course?0:pitchWeight(age,hold,me)*y,+keys.has('KeyW')-keys.has('KeyS'),fire,level?0:+keys.has('KeyD')-keys.has('KeyA'),level,keys.has('KeyB'),level?0:+keys.has('KeyE')-keys.has('KeyQ'),course?.toArray()??null]))
  }
 },20)
 function place({root,beam,animate},p,a){
@@ -182,7 +190,7 @@ renderer.setAnimationLoop(now=>{
  if(view===1){camera.up.set(0,1,0).applyQuaternion(camQ);camera.lookAt(root.position)}
  if(view===2)camera.rotateX(me.alpha-(inspect()?.374:.067))
  root.visible=!me.dead&&view!==2
- ui('assist').textContent=(me.flaps?'FLAPS  ·  ':'')+(me.autoLevel?'AUTO LEVEL':me.onGround?'T  Tail view':'H  Hold turn')
+ ui('assist').textContent=(me.flaps?'FLAPS  ·  ':'')+(course?(me.aligned?'COURSE HOLD':'TRACKING'):me.autoLevel?'AUTO LEVEL':me.onGround?'T  Tail view':'H  Hold turn')
  ui('stats').hidden=view===2
  Object.assign(ui('help').style,view===2?{left:'3%',width:'23%',bottom:'78%',textAlign:'left',whiteSpace:'normal'}:{left:'0',width:'100%',bottom:'3%',textAlign:'center',whiteSpace:'pre'})
  ui('help').textContent=view===2?(inspect()?'CLICK  Controls  ·  RELEASE SHIFT  Resume flight':'SHIFT  Panel  ·  V  View  ·  M  Audio'):help
@@ -198,7 +206,9 @@ renderer.setAnimationLoop(now=>{
  document.body.classList.toggle('flying',flying)
  ui('aim').hidden=!flying
  if(flying&&!tailView&&view!==1){
-  marker('gun',new T.Vector3(0,0,-500).applyQuaternion(q).add(root.position))
+  const forward=new T.Vector3(0,0,-1).applyQuaternion(q)
+  marker('gun',forward.clone().multiplyScalar(500).add(root.position))
+  marker('aim',(course||forward).clone().multiplyScalar(500).add(root.position))
  }else ui('gun').hidden=true
  ui('target').hidden=true
  let hint=''
